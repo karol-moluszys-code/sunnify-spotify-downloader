@@ -67,7 +67,7 @@ ignore = [
 ]
 
 [tool.ruff.lint.isort]
-known-first-party = ["spotifydown_api", "lyrics", "sunnify_ui"]
+known-first-party = ["spotifydown_api", "musicbrainz_api", "lyrics", "sunnify_ui"]
 
 [tool.ruff.format]
 quote-style = "double"
