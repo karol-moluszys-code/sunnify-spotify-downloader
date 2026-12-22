@@ -2362,7 +2362,12 @@ class MusicScraper(QThread):
         except (MusicBrainzError, ValueError) as exc:
             raise RuntimeError(str(exc)) from exc
 
-        release_name = f"{release.title} - {release.artists}".strip(" -")
+        edition = " · ".join(part for part in (release.country, release.date) if part)
+        edition_suffix = f" ({edition})" if edition else ""
+        # Different pressings of the same album must not share a folder/manifest.
+        release_name = (
+            f"{release.title} - {release.artists}{edition_suffix} [{release.id[:8]}]"
+        ).strip(" -")
         self.PlaylistID.emit(release.id)
         self.song_Album.emit(release_name)
         folder = self.prepare_playlist_folder(music_folder, release_name)
