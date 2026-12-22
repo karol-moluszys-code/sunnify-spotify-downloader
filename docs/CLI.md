@@ -50,7 +50,8 @@ so agents can run them too.
 
 | Command | What it does |
 | :--- | :--- |
-| `sunnify download <url>` | Download a playlist, album, or track |
+| `sunnify download <url>` | Download a Spotify playlist, album, or track |
+| `sunnify download-release <mbid>` | Download a MusicBrainz release by its release MBID |
 | `sunnify info <url>` | Fetch metadata only (no downloads, no FFmpeg needed) |
 | `sunnify status [folder]` | Audio files present, manifest state, active download pid |
 | `sunnify config [--set k=v]` | Show or persist settings (the same `config.json` the GUI uses) |
@@ -107,6 +108,23 @@ sunnify download <url> [--out DIR] [--format mp3|m4a|opus|flac|wav]
   to that service. A song without a confident title and
   artist match keeps its normal tags. Persist it with
   `sunnify config --set lyrics=true`.
+
+### download-release
+
+```
+sunnify download-release <release-mbid> [--out DIR] [--json] [--quiet]
+```
+
+- The argument is a MusicBrainz **release MBID**, not a recording MBID.
+- Search a CD barcode with MusicBrainz (the iOS companion app does this),
+  select the exact edition, then pass its release MBID to this command.
+- Release track order, track-level artist credits, album title, release date,
+  duration, and available front cover art are read from MusicBrainz and Cover
+  Art Archive. Audio matching, validation, tagging, and resume behavior use
+  Sunnify's existing download engine.
+- Spotify commands and their metadata provider are unchanged.
+- MusicBrainz requests identify Sunnify with a User-Agent and are rate-limited
+  to no more than one request per second.
 
 ### Exit codes
 
