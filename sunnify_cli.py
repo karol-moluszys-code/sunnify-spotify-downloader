@@ -414,6 +414,15 @@ def cmd_download_release(args) -> int:
     scraper.status_signal.connect(state.on_status, type=direct)
     scraper.error_signal.connect(state.on_error, type=direct)
 
+    def _sigint(_sig, _frame):
+        if cancel_event.is_set():
+            os._exit(130)
+        cancel_event.set()
+        emitter.error("stopping after in-flight tracks finish (^C again to force quit)")
+
+    with contextlib.suppress(Exception):
+        signal.signal(signal.SIGINT, _sigint)
+
     emitter.event(
         "run_started",
         release_mbid=args.mbid,
