@@ -51,6 +51,7 @@ from PyQt6.QtCore import (
 from yt_dlp import YoutubeDL
 
 from lyrics import fetch_lyrics
+from musicbrainz_api import MusicBrainzClient, MusicBrainzError
 from spotifydown_api import (
     ContentUnavailableError,
     ExtractionError,
@@ -2331,6 +2332,110 @@ class MusicScraper(QThread):
                     message += f" {to_check}{where}"
             if self.short_listing:
                 message += f"{'' if message.endswith('!') else '.'} {self.short_listing}"
+            self.PlaylistCompleted.emit(message)
+
+    def scrape_release(self, release_mbid, music_folder):
+        """Download a MusicBrainz release while reusing Sunnify's audio/tagging engine."""
+        with self._counter_lock:
+            self.counter = 0
+        with self._failed_lock:
+            self._failed_tracks.clear()
+            self._failure_notes.clear()
+            self._closest_titles.clear()
+        with self._filename_lock:
+            self._in_flight_files.clear()
+        self._parallel_mode = False
+        self._total_tracks = 0
+        self.failed_list_path = None
+        self.closest_list_path = None
+        self.short_listing = ""
+
+        if self.is_cancelled():
+            self.PlaylistCompleted.emit("Download cancelled")
+            return
+
+        # A MusicBrainz track ID is not a Spotify ID. Keep the Spotify client
+        # disabled for this run so _download_one_track never enriches it via Spotify.
+        self.spotifydown_api = None
+        try:
+            release = MusicBrainzClient(session=self.session).get_release(release_mbid)
+        except (MusicBrainzError, ValueError) as exc:
+            raise RuntimeError(str(exc)) from exc
+
+        release_name = f"{release.title} - {release.artists}".strip(" -")
+        self.PlaylistID.emit(release.id)
+        self.song_Album.emit(release_name)
+        folder = self.prepare_playlist_folder(music_folder, release_name)
+
+        with folder_lock(folder):
+            already_done = self._load_manifest(folder)
+            if already_done:
+                self.resume_skipped.emit(len(already_done))
+                self.status_signal.emit(
+                    f"Resuming: skipping {len(already_done)} already-downloaded track(s)"
+                )
+
+            tracks = [track for track in release.tracks if track.id not in already_done]
+            self._total_tracks = len(tracks)
+            if self.is_cancelled():
+                self.PlaylistCompleted.emit("Download cancelled")
+                return
+
+            self.Resetprogress_signal.emit(0)
+            default_cover = release.cover_url
+            worker_count = 1 if len(tracks) < 3 else min(self.MAX_WORKERS, len(tracks))
+            self._parallel_mode = worker_count > 1
+            self.status_signal.emit(
+                f"MusicBrainz release: {release.title} ({len(release.tracks)} tracks)"
+            )
+            try:
+                if worker_count == 1:
+                    for track in tracks:
+                        if self.is_cancelled():
+                            break
+                        self.Resetprogress_signal.emit(0)
+                        self._download_one_track(
+                            track, folder, default_cover, track_num=track.position or 0
+                        )
+                else:
+                    with concurrent.futures.ThreadPoolExecutor(
+                        max_workers=worker_count
+                    ) as executor:
+                        futures = [
+                            executor.submit(
+                                self._download_one_track,
+                                track,
+                                folder,
+                                default_cover,
+                                track.position or idx,
+                            )
+                            for idx, track in enumerate(tracks, start=1)
+                        ]
+                        for future in concurrent.futures.as_completed(futures):
+                            if self.is_cancelled():
+                                for pending in futures:
+                                    pending.cancel()
+                                break
+                            try:
+                                future.result()
+                            except Exception as exc:
+                                log.error("unexpected MusicBrainz worker error", exc_info=exc)
+                                self.error_signal.emit(f"Unexpected worker error: {exc}")
+            finally:
+                self._parallel_mode = False
+
+            if self.is_cancelled():
+                self.PlaylistCompleted.emit("Download cancelled")
+                return
+
+            failed = len(self._failed_tracks)
+            self.failed_list_path = self._write_failed_list(folder, release_name)
+            self.closest_list_path = self._write_closest_list(folder, release_name)
+            message = (
+                f"Done! {failed} track{'s' if failed != 1 else ''} failed"
+                if failed
+                else "Download Complete!"
+            )
             self.PlaylistCompleted.emit(message)
 
     def scrape_track(self, spotify_track_link, music_folder):
