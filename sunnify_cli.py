@@ -846,6 +846,25 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         help=f"output folder (default: {cfg.get('download_path') or '~/Music/Sunnify'})",
     )
+    for setting in app.SETTINGS:
+        if setting.cli_flag is None:
+            continue
+        names = [setting.cli_flag] + (
+            [{"--format": "-f", "--quality": "-q"}[setting.cli_flag]]
+            if setting.cli_flag in ("--format", "--quality")
+            else []
+        )
+        if setting.kind == "bool":
+            release_dl.add_argument(
+                *names,
+                action=argparse.BooleanOptionalAction,
+                default=None,
+                help=f"{setting.help} (default: {cfg[setting.key]})",
+            )
+        elif setting.kind == "path":
+            release_dl.add_argument(*names, metavar="FILE", default=None, help=setting.help)
+        else:
+            release_dl.add_argument(*names, choices=setting.choices, default=None, help=setting.help)
     release_dl.add_argument("--json", action="store_true", help="emit NDJSON progress events")
     release_dl.add_argument("--quiet", "-Q", action="store_true", help="suppress progress")
     release_dl.set_defaults(func=cmd_download_release)
