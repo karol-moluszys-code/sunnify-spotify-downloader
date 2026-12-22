@@ -112,7 +112,9 @@ sunnify download <url> [--out DIR] [--format mp3|m4a|opus|flac|wav]
 ### download-release
 
 ```
-sunnify download-release <release-mbid> [--out DIR] [--json] [--quiet]
+sunnify download-release <release-mbid> [--out DIR] [--format mp3|m4a|opus|flac|wav]
+                                [--title-only] [--lyrics | --no-lyrics]
+                                [--cookies FILE] [--json] [--quiet]
 ```
 
 - The argument is a MusicBrainz **release MBID**, not a recording MBID.
