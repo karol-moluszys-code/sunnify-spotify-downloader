@@ -363,6 +363,98 @@ def cmd_download(args) -> int:
     return code
 
 
+def cmd_download_release(args) -> int:
+    """Download a MusicBrainz release MBID using the shared Sunnify engine."""
+    cfg = app.load_config()
+    out_dir = _resolve_out_dir(args.out, cfg)
+    emitter = _Emitter(args.json, args.quiet)
+    try:
+        os.makedirs(out_dir, exist_ok=True)
+    except OSError as exc:
+        emitter.error(
+            f"cannot create output folder {out_dir}: {exc}",
+            code="out_dir_unusable",
+            hint="pass a writable folder with --out",
+        )
+        return EXIT_FATAL
+    if not os.access(out_dir, os.W_OK):
+        emitter.error(
+            f"output folder is not writable: {out_dir}",
+            code="out_dir_unusable",
+            hint="pass a writable folder with --out",
+        )
+        return EXIT_FATAL
+    if app.get_ffmpeg_path() is None:
+        emitter.error(
+            "ffmpeg not found",
+            code="ffmpeg_missing",
+            hint="install ffmpeg and make sure it is on PATH",
+        )
+        return EXIT_FATAL
+
+    settings = _resolve_settings(args, cfg)
+    cookies = settings.get("cookies_file")
+    problem = app.cookies_problem(os.path.expanduser(cookies)) if cookies else None
+    if problem:
+        code, message = problem
+        emitter.error(message, code=code)
+        return EXIT_FATAL
+
+    cancel_event = threading.Event()
+    scraper = _build_scraper(args, cfg, cancel_event)
+    # MusicBrainz IDs must never be passed to Spotify's per-track enrichment.
+    scraper.spotifydown_api = None
+    state = _RunState(emitter)
+    from PyQt6.QtCore import Qt
+
+    direct = Qt.ConnectionType.DirectConnection
+    scraper.song_meta.connect(state.on_song_meta, type=direct)
+    scraper.add_song_meta.connect(state.on_add_song_meta, type=direct)
+    scraper.resume_skipped.connect(state.on_resume_skipped, type=direct)
+    scraper.status_signal.connect(state.on_status, type=direct)
+    scraper.error_signal.connect(state.on_error, type=direct)
+
+    emitter.event(
+        "run_started",
+        release_mbid=args.mbid,
+        type="musicbrainz_release",
+        folder=out_dir,
+        format=scraper.audio_format,
+        title_only=scraper.title_only,
+    )
+    started = time.monotonic()
+    code = None
+    try:
+        scraper.scrape_release(args.mbid, out_dir)
+    except app.FolderLockedError as exc:
+        emitter.error(str(exc), code="folder_locked")
+        code = EXIT_FATAL
+    except Exception as exc:
+        emitter.error(
+            f"MusicBrainz release download failed: {exc}",
+            code="run_failed",
+            hint="check the release MBID and run `sunnify doctor`",
+        )
+        code = EXIT_FATAL
+
+    failed = list(scraper._failed_tracks)
+    stopped = cancel_event.is_set()
+    if code is None:
+        code = EXIT_PARTIAL if failed or stopped else EXIT_OK
+    emitter.event(
+        "run_summary",
+        landed=len(state.landed),
+        skipped=len(state.skipped) + state.resume_skipped,
+        failed=len(failed),
+        failed_titles=failed,
+        stopped=stopped,
+        elapsed_s=round(time.monotonic() - started, 1),
+        folder=out_dir,
+        exit_code=code,
+    )
+    return code
+
+
 def cmd_info(args) -> int:
     emitter = _Emitter(args.json)
     try:
@@ -662,7 +754,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="sunnify",
         description=(
-            "Sunnify headless CLI: download Spotify playlists, albums, and tracks "
+            "Sunnify headless CLI: download Spotify playlists, albums, tracks, and MusicBrainz releases "
             "as tagged local audio files. Same engine and settings as the desktop app."
         ),
         epilog=(
@@ -729,6 +821,25 @@ def build_parser() -> argparse.ArgumentParser:
         "--quiet", "-Q", action="store_true", help="suppress progress (errors still print)"
     )
     dl.set_defaults(func=cmd_download)
+
+    release_dl = sub.add_parser(
+        "download-release",
+        help="download a MusicBrainz CD release by MBID",
+        description=(
+            "Download every track from a MusicBrainz release. The release MBID can be "
+            "obtained by searching the CD barcode."
+        ),
+    )
+    release_dl.add_argument("mbid", help="MusicBrainz release MBID")
+    release_dl.add_argument(
+        "--out",
+        "-o",
+        default=None,
+        help=f"output folder (default: {cfg.get('download_path') or '~/Music/Sunnify'})",
+    )
+    release_dl.add_argument("--json", action="store_true", help="emit NDJSON progress events")
+    release_dl.add_argument("--quiet", "-Q", action="store_true", help="suppress progress")
+    release_dl.set_defaults(func=cmd_download_release)
 
     info = sub.add_parser(
         "info",
