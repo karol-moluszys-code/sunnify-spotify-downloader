@@ -96,3 +96,6 @@ dist-electron/
 # ---------- Project Specific ----------
 web-app/node_modules/
 localprod/
+
+# CD Library local macOS virtual environment
+.venv-cdlibrary/
