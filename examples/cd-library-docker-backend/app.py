@@ -8,7 +8,7 @@ from collections import deque
 from queue import Queue
 from urllib.parse import urlparse
 
-from flask import Flask, jsonify, render_template, request
+from flask import Flask, jsonify, request
 
 app = Flask(__name__)
 
@@ -92,7 +92,7 @@ def worker():
                 stderr=subprocess.STDOUT,
                 text=True,
                 bufsize=1,
-                env={**os.environ, "HOME": "/config"},
+                env={**os.environ, "HOME": os.environ.get("SUNNIFY_HOME", os.path.expanduser("~"))},
             )
             for line in proc.stdout:
                 line = line.strip()
@@ -149,7 +149,7 @@ def worker():
 
 @app.get("/")
 def index():
-    return render_template("index.html")
+    return jsonify({"service": "CD Library Sunnify backend", "ok": True})
 
 
 @app.get("/api/state")
@@ -206,4 +206,4 @@ threading.Thread(target=worker, daemon=True).start()
 if __name__ == "__main__":
     os.makedirs(DOWNLOAD_DIR, exist_ok=True)
     os.makedirs("/config", exist_ok=True)
-    app.run(host="0.0.0.0", port=int(os.environ.get("PORT", "8080")))
+    app.run(host=os.environ.get("HOST", "127.0.0.1"), port=int(os.environ.get("PORT", "8080")))
