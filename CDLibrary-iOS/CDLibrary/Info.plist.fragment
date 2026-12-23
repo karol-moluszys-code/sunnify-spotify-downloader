@@ -1,0 +1,3 @@
+<!-- Add this key to the app target's Info.plist -->
+<key>NSCameraUsageDescription</key>
+<string>Aparat jest używany do skanowania kodów kreskowych płyt CD.</string>
