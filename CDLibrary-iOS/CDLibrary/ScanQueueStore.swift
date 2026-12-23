@@ -1,0 +1,117 @@
+import Foundation
+import SwiftUI
+
+@MainActor
+final class ScanQueueStore: ObservableObject {
+    @Published var releases: [MusicBrainzRelease] = []
+    @Published var selectedRelease: MusicBrainzRelease?
+    @Published var selectedReleases: [MusicBrainzRelease] = []
+    @Published var selectedLinks: [QueuedSpotifyLink] = []
+    @Published var isLoading = false
+    @Published var errorMessage: String?
+    @Published var statusMessage: String?
+    @Published var lastBarcode: String?
+    @Published var submittedJobs: [String] = []
+
+    let settings = AppSettings()
+    private let musicBrainz = MusicBrainzService()
+
+    func scan(barcode: String) async {
+        let normalized = String(barcode.filter { $0 >= "0" && $0 <= "9" })
+        guard (8...14).contains(normalized.count) else {
+            errorMessage = "Kod kreskowy powinien zawierać od 8 do 14 cyfr."
+            return
+        }
+        lastBarcode = normalized
+        isLoading = true
+        errorMessage = nil
+        statusMessage = nil
+        defer { isLoading = false }
+        do {
+            releases = try await musicBrainz.search(barcode: normalized)
+            if releases.isEmpty { errorMessage = "Nie znaleziono wydania dla kodu \(normalized)." }
+        } catch { errorMessage = error.localizedDescription }
+    }
+
+    func addReleaseToQueue(_ release: MusicBrainzRelease) {
+        guard !selectedReleases.contains(where: { $0.id == release.id }) else { return }
+        selectedReleases.append(release)
+        statusMessage = "Dodano „\(release.title)” do kolejki."
+    }
+
+    func removeReleaseFromQueue(_ release: MusicBrainzRelease) {
+        selectedReleases.removeAll { $0.id == release.id }
+    }
+
+    func submitReleaseBatch() async {
+        guard !selectedReleases.isEmpty else { return }
+        isLoading = true
+        errorMessage = nil
+        statusMessage = nil
+        defer { isLoading = false }
+        let api = SunnifyAPI(settings: settings)
+        var successfulIDs = Set<String>()
+        for release in selectedReleases {
+            do {
+                let job = try await api.enqueue(releaseMBID: release.id)
+                submittedJobs.append(job.id)
+                successfulIDs.insert(release.id)
+            } catch {
+                errorMessage = "Nie udało się wysłać „\(release.title)”: \(error.localizedDescription)"
+                break
+            }
+        }
+        selectedReleases.removeAll { successfulIDs.contains($0.id) }
+        if errorMessage == nil {
+            statusMessage = "Wysłano \(successfulIDs.count) wydań do Sunnify."
+        }
+    }
+
+    func consumeSharedLinks() {
+        guard let defaults = UserDefaults(suiteName: SharedLinkInbox.appGroup) else {
+            errorMessage = "Brak App Group. Skonfiguruj tę samą grupę dla aplikacji i Share Extension."
+            return
+        }
+        let values = defaults.stringArray(forKey: SharedLinkInbox.pendingURLsKey) ?? []
+        guard !values.isEmpty else { return }
+        defaults.removeObject(forKey: SharedLinkInbox.pendingURLsKey)
+        for value in values {
+            guard let url = URL(string: value), Self.isSpotifyURL(url),
+                  !selectedLinks.contains(where: { $0.url == url }) else { continue }
+            selectedLinks.append(QueuedSpotifyLink(url: url))
+        }
+        if !values.isEmpty { statusMessage = "Odebrano link Spotify z menu Udostępnij." }
+    }
+
+    private static func isSpotifyURL(_ url: URL) -> Bool {
+        guard url.scheme?.lowercased() == "https",
+              ["open.spotify.com", "www.spotify.com"].contains(url.host?.lowercased() ?? "") else { return false }
+        return ["album", "track", "playlist"].contains(url.pathComponents.dropFirst().first ?? "")
+    }
+
+    func removeFromBatch(_ link: QueuedSpotifyLink) {
+        selectedLinks.removeAll { $0.id == link.id }
+    }
+
+    func submitBatch() async {
+        guard !selectedLinks.isEmpty else { return }
+        isLoading = true
+        errorMessage = nil
+        statusMessage = nil
+        defer { isLoading = false }
+        let api = SunnifyAPI(settings: settings)
+        var successfulIDs: [UUID] = []
+        for link in selectedLinks {
+            do {
+                let job = try await api.enqueue(spotifyURL: link.url)
+                submittedJobs.append(job.id)
+                successfulIDs.append(link.id)
+            } catch {
+                errorMessage = "Nie udało się wysłać \(link.url.absoluteString): \(error.localizedDescription)"
+                break
+            }
+        }
+        selectedLinks.removeAll { successfulIDs.contains($0.id) }
+        if errorMessage == nil { statusMessage = "Wysłano \(successfulIDs.count) zadań do Sunnify." }
+    }
+}
