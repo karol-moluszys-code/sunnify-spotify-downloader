@@ -66,7 +66,9 @@ def worker():
                 "failed": 0,
             }
 
-        if job["kind"] == "discogs_release":\n            command = [SUNNIFY, "download-discogs-release", job["discogs_release_id"], "--out", DOWNLOAD_DIR, "--format", "flac", "--title-only", "--no-lyrics", "--json"]\n        elif job["kind"] == "musicbrainz_release":
+        if job["kind"] == "discogs_release":
+            command = [SUNNIFY, "download-discogs-release", job["discogs_release_id"], "--out", DOWNLOAD_DIR, "--format", "flac", "--title-only", "--no-lyrics", "--json"]
+        elif job["kind"] == "musicbrainz_release":
             command = [
                 SUNNIFY, "download-release", job["release_mbid"],
                 "--out", DOWNLOAD_DIR,
