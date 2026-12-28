@@ -108,7 +108,6 @@ struct ContentView: View {
                         ForEach(store.submittedJobs, id: \.self) { id in Text(id).font(.caption.monospaced()) }
                     }
                 }
-                if store.isLoading { Section { ProgressView("Przetwarzanie…") } }
                 if let status = store.statusMessage { Section { Text(status).foregroundStyle(.secondary) } }
                 if let error = store.errorMessage { Section { Text(error).foregroundStyle(.red) } }
             }
@@ -135,6 +134,18 @@ struct ContentView: View {
             .onAppear { store.consumeSharedLinks() }
             .onChange(of: scenePhase) { _, phase in
                 if phase == .active { store.consumeSharedLinks() }
+            }
+            .overlay {
+                if store.isLoading {
+                    ZStack {
+                        Color.black.opacity(0.08).ignoresSafeArea()
+                        ProgressView("Przetwarzanie…")
+                            .padding(20)
+                            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .contentShape(Rectangle())
+                }
             }
         }
     }
