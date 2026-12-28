@@ -51,7 +51,8 @@ so agents can run them too.
 | Command | What it does |
 | :--- | :--- |
 | `sunnify download <url>` | Download a Spotify playlist, album, or track |
-| `sunnify download-release <mbid>` | Download a MusicBrainz release by its release MBID |\n| `sunnify download-discogs-release <id>` | Download a Discogs release by its numeric release ID |
+| `sunnify download-release <mbid>` | Download a MusicBrainz release by its release MBID |
+| `sunnify download-discogs-release <id>` | Download a Discogs release by its numeric release ID |
 | `sunnify info <url>` | Fetch metadata only (no downloads, no FFmpeg needed) |
 | `sunnify status [folder]` | Audio files present, manifest state, active download pid |
 | `sunnify config [--set k=v]` | Show or persist settings (the same `config.json` the GUI uses) |
