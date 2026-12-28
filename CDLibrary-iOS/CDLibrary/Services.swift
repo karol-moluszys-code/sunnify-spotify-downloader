@@ -108,9 +108,6 @@ struct SunnifyAPI {
         var request = URLRequest(url: url)
         request.timeoutInterval = 30
         request.setValue("application/json", forHTTPHeaderField: "Accept")
-        if !settings.apiToken.isEmpty {
-            request.setValue("Bearer \(settings.apiToken)", forHTTPHeaderField: "Authorization")
-        }
         let (data, response) = try await URLSession.shared.data(for: request)
         guard let http = response as? HTTPURLResponse else { throw APIError.badResponse }
         guard (200..<300).contains(http.statusCode) else {
@@ -129,9 +126,6 @@ struct SunnifyAPI {
         request.timeoutInterval = 30
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        if !settings.apiToken.isEmpty {
-            request.setValue("Bearer \(settings.apiToken)", forHTTPHeaderField: "Authorization")
-        }
         request.httpBody = try JSONEncoder().encode(CreateJobRequest(url: spotifyURL.absoluteString))
         let (data, response) = try await URLSession.shared.data(for: request)
         guard let http = response as? HTTPURLResponse else { throw APIError.badResponse }
@@ -151,9 +145,6 @@ struct SunnifyAPI {
         request.timeoutInterval = 30
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        if !settings.apiToken.isEmpty {
-            request.setValue("Bearer \(settings.apiToken)", forHTTPHeaderField: "Authorization")
-        }
         request.httpBody = try JSONEncoder().encode(CreateReleaseJobRequest(releaseMBID: releaseMBID))
         let (data, response) = try await URLSession.shared.data(for: request)
         guard let http = response as? HTTPURLResponse else { throw APIError.badResponse }
@@ -173,9 +164,6 @@ struct SunnifyAPI {
         request.timeoutInterval = 30
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        if !settings.apiToken.isEmpty {
-            request.setValue("Bearer \(settings.apiToken)", forHTTPHeaderField: "Authorization")
-        }
         request.httpBody = try JSONEncoder().encode(
             CreateDiscogsReleaseJobRequest(discogsReleaseID: discogsReleaseID)
         )
@@ -195,9 +183,6 @@ struct SunnifyAPI {
         var request = URLRequest(url: url)
         request.timeoutInterval = 10
         request.setValue("application/json", forHTTPHeaderField: "Accept")
-        if !settings.apiToken.isEmpty {
-            request.setValue("Bearer \\(settings.apiToken)", forHTTPHeaderField: "Authorization")
-        }
         let (data, response) = try await URLSession.shared.data(for: request)
         guard let http = response as? HTTPURLResponse else { throw APIError.badResponse }
         guard (200..<300).contains(http.statusCode) else {
@@ -212,33 +197,19 @@ final class AppSettings: ObservableObject {
     @Published var serverBaseURL: String {
         didSet { UserDefaults.standard.set(serverBaseURL, forKey: "serverBaseURL") }
     }
-    @Published var apiToken: String {
-        didSet { KeychainStore.save(apiToken, key: "sunnify-api-token") }
-    }
 
     init() {
+        KeychainStore.delete(key: "sunnify-api-token")
         serverBaseURL = UserDefaults.standard.string(forKey: "serverBaseURL") ?? "http://YOUR-TAILSCALE-HOSTNAME:8080"
-        apiToken = KeychainStore.read(key: "sunnify-api-token") ?? ""
     }
 }
 
 enum KeychainStore {
-    static func save(_ value: String, key: String) {
-        let data = Data(value.utf8)
-        let query: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrAccount as String: key]
+    static func delete(key: String) {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrAccount as String: key
+        ]
         SecItemDelete(query as CFDictionary)
-        var insert = query
-        insert[kSecValueData as String] = data
-        SecItemAdd(insert as CFDictionary, nil)
-    }
-
-    static func read(key: String) -> String? {
-        let query: [String: Any] = [kSecClass as String: kSecClassGenericPassword,
-            kSecAttrAccount as String: key, kSecReturnData as String: true,
-            kSecMatchLimit as String: kSecMatchLimitOne]
-        var result: CFTypeRef?
-        guard SecItemCopyMatching(query as CFDictionary, &result) == errSecSuccess,
-              let data = result as? Data else { return nil }
-        return String(data: data, encoding: .utf8)
     }
 }
