@@ -38,7 +38,7 @@ struct ContentView: View {
                             VStack(alignment: .leading, spacing: 7) {
                                 Text(release.title).font(.headline)
                                 Text(release.artist).font(.subheadline).foregroundStyle(.secondary)
-                                Text([release.date, release.country].compactMap { $0 }.joined(separator: " · "))
+                                Text([release.date, release.country, release.format, release.label].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "))
                                     .font(.caption).foregroundStyle(.secondary)
                                 HStack {
                                     Text("\(release.trackCount ?? 0) utworów")
