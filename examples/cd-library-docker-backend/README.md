@@ -23,6 +23,6 @@ Wymagany jest Flask oraz instalacja Sunnify CLI z komendą `download-release`. B
 ## Ważne przed wdrożeniem
 
 - Aplikacja iOS wysyła opcjonalny nagłówek Bearer, ale ten przykład nie weryfikuje tokena. Nie traktuj go jako zabezpieczonego przed nieautoryzowanym dostępem. Ogranicz dostęp sieciowo przez Tailscale i dodaj walidację tokena po stronie serwera przed udostępnieniem endpointów.
-- Funkcja `/` renderuje `templates/index.html`; ten przykład zawiera wyłącznie plik API. Jeśli nie dostarczysz szablonu, korzystaj z endpointów `/api/*` albo dodaj własny szablon.
+- Endpoint `/` zwraca prosty JSON health status.
 - Worker przekazuje do CLI opcje `--format`, `--title-only` i `--no-lyrics`. Komenda Discogs wymaga `DISCOGS_TOKEN` w środowisku procesu backendu.
 - To przykład integracyjny; nie został jeszcze przetestowany end-to-end z Twoim kontenerem.
