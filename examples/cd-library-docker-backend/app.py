@@ -66,7 +66,7 @@ def worker():
                 "failed": 0,
             }
 
-        if job["kind"] == "musicbrainz_release":
+        if job["kind"] == "discogs_release":\n            command = [SUNNIFY, "download-discogs-release", job["discogs_release_id"], "--out", DOWNLOAD_DIR, "--format", "flac", "--title-only", "--no-lyrics", "--json"]\n        elif job["kind"] == "musicbrainz_release":
             command = [
                 SUNNIFY, "download-release", job["release_mbid"],
                 "--out", DOWNLOAD_DIR,
@@ -195,6 +195,38 @@ def download_release():
     jobs.put(job)
     return jsonify({"ok": True, "id": job["id"]}), 202
 
+
+
+
+@app.get("/api/search-discogs")
+def search_discogs():
+    barcode = str(request.args.get("barcode", "")).strip()
+    if not re.fullmatch(r"[0-9]{8,14}", barcode):
+        return jsonify({"error": "Kod kreskowy musi zawierać od 8 do 14 cyfr."}), 400
+    if not os.environ.get("DISCOGS_TOKEN", "").strip():
+        return jsonify({"error": "Backend nie ma skonfigurowanego DISCOGS_TOKEN."}), 503
+    try:
+        from discogs_api import DiscogsClient, DiscogsError
+        results = DiscogsClient().search_releases_by_barcode(barcode)
+        return jsonify({"results": results})
+    except DiscogsError as exc:
+        return jsonify({"error": str(exc)}), 502
+
+
+@app.post("/api/download-discogs-release")
+def download_discogs_release():
+    global queued
+    payload = request.get_json(silent=True) or {}
+    release_id = str(payload.get("discogs_release_id", "")).strip()
+    if not re.fullmatch(r"[0-9]{1,12}", release_id):
+        return jsonify({"error": "Wymagany jest numeryczny Discogs release ID."}), 400
+    if not os.environ.get("DISCOGS_TOKEN", "").strip():
+        return jsonify({"error": "Backend nie ma skonfigurowanego DISCOGS_TOKEN."}), 503
+    job = {"id": f"{time.time_ns()}", "kind": "discogs_release", "discogs_release_id": release_id}
+    with lock:
+        queued += 1
+    jobs.put(job)
+    return jsonify({"ok": True, "id": job["id"]}), 202
 
 @app.get("/api/health")
 def health():
