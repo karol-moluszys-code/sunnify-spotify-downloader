@@ -13,6 +13,10 @@ final class ScanQueueStore: ObservableObject {
     @Published var statusMessage: String?
     @Published var lastBarcode: String?
     @Published var submittedJobs: [String] = []
+    @Published var downloadJobs: [String: DownloadJobState] = [:]
+    @Published var queuedJobsCount = 0
+    @Published var statusPollingError: String?
+    private var statusPollingTask: Task<Void, Never>?
 
     let settings = AppSettings()
     private let musicBrainz = MusicBrainzService()
@@ -88,6 +92,47 @@ final class ScanQueueStore: ObservableObject {
         if errorMessage == nil {
             statusMessage = "Wysłano \(successfulIDs.count) wydań do Sunnify."
         }
+        startStatusPolling()
+    }
+
+
+    func refreshDownloadStatus() async {
+        do {
+            let state = try await SunnifyAPI(settings: settings).fetchState()
+            queuedJobsCount = state.queued
+            if let current = state.current {
+                downloadJobs[current.id] = current
+            }
+            for job in state.history {
+                downloadJobs[job.id] = job
+            }
+            statusPollingError = nil
+        } catch {
+            statusPollingError = error.localizedDescription
+        }
+    }
+
+    private func startStatusPolling() {
+        guard statusPollingTask == nil, !submittedJobs.isEmpty else { return }
+        statusPollingTask = Task { [weak self] in
+            while !Task.isCancelled {
+                guard let self else { return }
+                await self.refreshDownloadStatus()
+                let allFinished = self.submittedJobs.allSatisfy {
+                    let status = self.downloadJobs[$0]?.status
+                    return status == "done" || status == "error"
+                }
+                if allFinished {
+                    self.statusPollingTask = nil
+                    return
+                }
+                do {
+                    try await Task.sleep(for: .seconds(2))
+                } catch {
+                    return
+                }
+            }
+        }
     }
 
     func consumeSharedLinks() {
@@ -136,5 +181,6 @@ final class ScanQueueStore: ObservableObject {
         }
         selectedLinks.removeAll { successfulIDs.contains($0.id) }
         if errorMessage == nil { statusMessage = "Wysłano \(successfulIDs.count) zadań do Sunnify." }
+        startStatusPolling()
     }
 }
