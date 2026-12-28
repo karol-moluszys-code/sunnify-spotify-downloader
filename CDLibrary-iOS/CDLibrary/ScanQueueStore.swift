@@ -71,7 +71,12 @@ final class ScanQueueStore: ObservableObject {
         var successfulIDs = Set<String>()
         for release in selectedReleases {
             do {
-                let job = try await (release.source == .discogs\n                    ? api.enqueue(discogsReleaseID: release.id)\n                    : api.enqueue(releaseMBID: release.id))
+                let job: CreateJobResponse
+                if release.source == .discogs {
+                    job = try await api.enqueue(discogsReleaseID: release.id)
+                } else {
+                    job = try await api.enqueue(releaseMBID: release.id)
+                }
                 submittedJobs.append(job.id)
                 successfulIDs.insert(release.id)
             } catch {
