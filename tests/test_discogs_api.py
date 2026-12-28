@@ -30,7 +30,7 @@ class FakeSession:
 def test_search_by_barcode_parses_discogs_release(monkeypatch):
     monkeypatch.setattr(DiscogsClient, "_wait_for_slot", lambda: None)
     session = FakeSession([{"results": [{
-        "id": 1234, "title": "Artist - Album", "year": "1998",
+        "id": 1234, "title": "Artist - Album", "artist": "Artist", "year": "1998",
         "country": "UK", "format": ["CD", "Album"], "label": ["Example"],
     }]}])
     client = DiscogsClient(token="test-token", session=session)
