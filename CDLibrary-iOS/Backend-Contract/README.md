@@ -45,3 +45,11 @@ Odpowiedź jest taka sama jak dla MusicBrainz.
 - Nie wystawiaj Flaska publicznie.
 - Aplikacja wysyła nagłówek Bearer, jeśli skonfigurowano token. Backend musi samodzielnie zweryfikować ten nagłówek — samo wysyłanie tokena nie zapewnia ochrony.
 - Preferuj HTTPS przez Tailscale Serve, jeśli konfiguracja na to pozwala.
+
+
+## Discogs fallback
+
+Backend udostępnia `GET /api/search-discogs?barcode=<EAN>` oraz
+`POST /api/download-discogs-release` z polem `discogs_release_id`.
+Aplikacja iOS nie przechowuje tokena Discogs. Ustaw `DISCOGS_TOKEN`
+w środowisku procesu backendu. MusicBrainz nadal działa niezależnie.
