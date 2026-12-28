@@ -18,11 +18,12 @@ with the backend source.
 
 ## Deploy
 
-From the repository root, copy the example environment file:
+From the repository root, enter the deployment directory and copy the example environment file:
 
 ```bash
-cp deploy/cd-library/.env.example deploy/cd-library/.env
-chmod 600 deploy/cd-library/.env
+cd deploy/cd-library
+cp .env.example .env
+chmod 600 .env
 ```
 
 Edit `deploy/cd-library/.env` and replace the placeholder
@@ -34,21 +35,21 @@ Create the configuration directory and ensure the runtime UID/GID can write to
 it. The defaults are UID/GID 1000:
 
 ```bash
-mkdir -p deploy/cd-library/config /mnt/data/share/videos/music
-sudo chown -R 1000:1000 deploy/cd-library/config
+mkdir -p config /mnt/data/share/videos/music
+sudo chown -R 1000:1000 config
 ```
 
 Build and start:
 
 ```bash
-docker compose -f deploy/cd-library/compose.yaml up -d --build
+docker compose up -d --build
 ```
 
 Check status and logs:
 
 ```bash
-docker compose -f deploy/cd-library/compose.yaml ps
-docker compose -f deploy/cd-library/compose.yaml logs --tail=100
+docker compose ps
+docker compose logs --tail=100
 curl -fsS http://127.0.0.1:8089/api/health
 ```
 
@@ -94,7 +95,7 @@ Pull the desired repository revision, then rebuild and recreate only this
 service:
 
 ```bash
-docker compose -f deploy/cd-library/compose.yaml up -d --build --force-recreate
+docker compose up -d --build --force-recreate
 ```
 
 This does not touch the separate Sunnify Web Compose project. Avoid removing
