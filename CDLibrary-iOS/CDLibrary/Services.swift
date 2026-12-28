@@ -25,14 +25,20 @@ enum APIError: LocalizedError {
 
 actor MusicBrainzRequestGate {
     static let shared = MusicBrainzRequestGate()
-    private var lastRequest = Date.distantPast
+    private var nextRequestAt = Date.distantPast
 
     func waitForSlot() async {
-        let delay = 1.0 - Date().timeIntervalSince(lastRequest)
+        // Reserve the next slot before suspending. Actor methods are reentrant
+        // across await, so updating the timestamp after sleep could let
+        // concurrent callers reserve the same slot and send a burst.
+        let now = Date()
+        let reservedSlot = max(now, nextRequestAt)
+        nextRequestAt = reservedSlot.addingTimeInterval(1)
+
+        let delay = reservedSlot.timeIntervalSince(now)
         if delay > 0 {
             try? await Task.sleep(for: .seconds(delay))
         }
-        lastRequest = Date()
     }
 }
 
