@@ -2464,7 +2464,7 @@ class MusicScraper(QThread):
             self.PlaylistCompleted.emit("Download cancelled")
             return
 
-        # A MusicBrainz track ID is not a Spotify ID. Keep the Spotify client
+        # A Discogs track ID is not a Spotify ID. Keep the Spotify client
         # disabled for this run so _download_one_track never enriches it via Spotify.
         self.spotifydown_api = None
         try:
