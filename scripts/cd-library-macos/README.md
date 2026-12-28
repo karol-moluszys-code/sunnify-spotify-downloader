@@ -56,3 +56,15 @@ curl http://127.0.0.1:8080/api/health
 Backend używa CLI z tego samego checkoutu. Komenda `download-release` musi obsługiwać flagi przekazywane przez worker (`--out`, `--format flac`, `--title-only`, `--no-lyrics`, `--json`).
 
 To lokalne środowisko testowe, nie produkcyjny serwer. Test end-to-end z fizycznym CD i rzeczywistym pobieraniem nadal jest wymagany.
+
+## Discogs
+
+Aby włączyć dodatkowe wyszukiwanie po EAN w Discogs, ustaw token w terminalu
+przed uruchomieniem backendu:
+
+```bash
+export DISCOGS_TOKEN='TWÓJ_OSOBISTY_TOKEN'
+bash scripts/cd-library-macos/start.sh
+```
+
+Token jest używany wyłącznie przez backend i nie powinien być commitowany.
