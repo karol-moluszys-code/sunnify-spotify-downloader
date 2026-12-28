@@ -2443,7 +2443,7 @@ class MusicScraper(QThread):
             )
             self.PlaylistCompleted.emit(message)
 
-    def scrape_discogs_release(self, release_mbid, music_folder):
+    def scrape_discogs_release(self, release_id, music_folder):
         """Download a MusicBrainz release while reusing Sunnify's audio/tagging engine."""
         with self._counter_lock:
             self.counter = 0
@@ -2477,7 +2477,7 @@ class MusicScraper(QThread):
         release_name = (
             f"{release.title} - {release.artists}{edition_suffix} [{release.id[:8]}]"
         ).strip(" -")
-        self.PlaylistID.emit(release.id)
+        self.PlaylistID.emit(f"discogs:{release.id}")
         self.song_Album.emit(release_name)
         folder = self.prepare_playlist_folder(music_folder, release_name)
 
