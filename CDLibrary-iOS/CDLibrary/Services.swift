@@ -53,10 +53,29 @@ struct MusicBrainzService {
             forHTTPHeaderField: "User-Agent"
         )
         request.timeoutInterval = 20
-        let (data, response) = try await URLSession.shared.data(for: request)
-        guard let http = response as? HTTPURLResponse else { throw APIError.badResponse }
-        guard (200..<300).contains(http.statusCode) else {
-            throw APIError.http(http.statusCode, String(data: data, encoding: .utf8) ?? "")
+
+        // MusicBrainz may temporarily return 503 during maintenance or overload.
+        // Retry a small number of times, honoring Retry-After when provided.
+        var data = Data()
+        var response: URLResponse?
+        for attempt in 0..<3 {
+            await MusicBrainzRequestGate.shared.waitForSlot()
+            (data, response) = try await URLSession.shared.data(for: request)
+            guard let http = response as? HTTPURLResponse else { throw APIError.badResponse }
+            if (http.statusCode == 503 || http.statusCode == 429), attempt < 2 {
+                let retryAfter = http.value(forHTTPHeaderField: "Retry-After").flatMap(TimeInterval.init)
+                let backoff = retryAfter ?? (attempt == 0 ? 2.0 : 4.0)
+                try await Task.sleep(for: .seconds(min(max(backoff, 1), 30)))
+                continue
+            }
+            guard (200..<300).contains(http.statusCode) else {
+                let body = String(data: data, encoding: .utf8) ?? ""
+                if http.statusCode == 503 {
+                    throw APIError.http(503, "MusicBrainz jest chwilowo niedostępny. Spróbuj ponownie za chwilę.")
+                }
+                throw APIError.http(http.statusCode, body)
+            }
+            break
         }
         guard let root = try JSONSerialization.jsonObject(with: data) as? [String: Any],
               let rows = root["releases"] as? [[String: Any]] else { throw APIError.badResponse }
