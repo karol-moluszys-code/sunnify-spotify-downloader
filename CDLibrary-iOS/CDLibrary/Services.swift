@@ -38,7 +38,6 @@ actor MusicBrainzRequestGate {
 
 struct MusicBrainzService {
     func search(barcode: String) async throws -> [MusicBrainzRelease] {
-        await MusicBrainzRequestGate.shared.waitForSlot()
         var components = URLComponents(string: "https://musicbrainz.org/ws/2/release/")!
         components.queryItems = [
             URLQueryItem(name: "query", value: "barcode:\(barcode)"),
