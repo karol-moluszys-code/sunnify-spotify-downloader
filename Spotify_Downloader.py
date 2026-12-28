@@ -2354,7 +2354,7 @@ class MusicScraper(QThread):
             self.PlaylistCompleted.emit("Download cancelled")
             return
 
-        # A MusicBrainz track ID is not a Spotify ID. Keep the Spotify client
+        # A Discogs track ID is not a Spotify ID. Keep the Spotify client
         # disabled for this run so _download_one_track never enriches it via Spotify.
         self.spotifydown_api = None
         try:
@@ -2444,7 +2444,8 @@ class MusicScraper(QThread):
             self.PlaylistCompleted.emit(message)
 
     def scrape_discogs_release(self, release_id, music_folder):
-        """Download a MusicBrainz release while reusing Sunnify's audio/tagging engine."""
+        """Download a Discogs release while reusing Sunnify's audio/tagging engine."""
+        from discogs_api import DiscogsClient, DiscogsError
         with self._counter_lock:
             self.counter = 0
         with self._failed_lock:
