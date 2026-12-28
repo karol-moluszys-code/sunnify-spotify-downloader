@@ -7,6 +7,7 @@ struct ContentView: View {
     @State private var showingScanner = false
     @State private var showingSettings = false
     @State private var manualBarcode = ""
+    @FocusState private var barcodeFieldFocused: Bool
 
     var body: some View {
         NavigationStack {
@@ -16,8 +17,13 @@ struct ContentView: View {
                         Label("Skanuj kod kreskowy CD", systemImage: "barcode.viewfinder").font(.headline)
                     }.disabled(store.isLoading)
                     HStack {
-                        TextField("Wpisz EAN ręcznie", text: $manualBarcode).keyboardType(.numberPad)
-                        Button("Szukaj") { Task { await store.scan(barcode: manualBarcode) } }
+                        TextField("Wpisz EAN ręcznie", text: $manualBarcode)
+                            .keyboardType(.numberPad)
+                            .focused($barcodeFieldFocused)
+                        Button("Szukaj") {
+                            barcodeFieldFocused = false
+                            Task { await store.scan(barcode: manualBarcode) }
+                        }
                             .disabled(manualBarcode.isEmpty || store.isLoading)
                     }
                 }
@@ -106,6 +112,7 @@ struct ContentView: View {
                 if let status = store.statusMessage { Section { Text(status).foregroundStyle(.secondary) } }
                 if let error = store.errorMessage { Section { Text(error).foregroundStyle(.red) } }
             }
+            .scrollDismissesKeyboard(.interactively)
             .navigationTitle("CD Library")
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
