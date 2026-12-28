@@ -2476,7 +2476,7 @@ class MusicScraper(QThread):
         edition_suffix = f" ({edition})" if edition else ""
         # Different pressings of the same album must not share a folder/manifest.
         release_name = (
-            f"{release.title} - {release.artists}{edition_suffix} [{release.id[:8]}]"
+            f"{release.title} - {release.artists}{edition_suffix} [{release.id}]"
         ).strip(" -")
         self.PlaylistID.emit(f"discogs:{release.id}")
         self.song_Album.emit(release_name)
