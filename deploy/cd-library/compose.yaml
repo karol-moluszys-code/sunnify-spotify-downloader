@@ -1,0 +1,25 @@
+services:
+  cd-library:
+    build:
+      context: ../..
+      dockerfile: deploy/cd-library/Dockerfile
+    container_name: cd-library-backend
+    restart: unless-stopped
+    user: "${PUID:-1000}:${PGID:-1000}"
+    ports:
+      # Tailscale Serve connects to this loopback-only host port.
+      # Do not expose the backend directly to the public network.
+      - "127.0.0.1:${HOST_PORT:-8089}:8080"
+    env_file:
+      - .env
+    environment:
+      HOME: /config
+      SUNNIFY_HOME: /config
+      SUNNIFY_BIN: /opt/venv/bin/sunnify
+      DOWNLOAD_DIR: /downloads
+      HOST: "0.0.0.0"
+      PORT: "8080"
+      PYTHONUNBUFFERED: "1"
+    volumes:
+      - "${MUSIC_DIR:-/mnt/data/share/videos/music}:/downloads"
+      - "${CONFIG_DIR:-./config}:/config"
