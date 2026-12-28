@@ -1,4 +1,28 @@
-import Foundation
+impor
+    func enqueue(discogsReleaseID: String) async throws -> CreateJobResponse {
+        guard let base = URL(string: settings.serverBaseURL),
+              let url = URL(string: "/api/download-discogs-release", relativeTo: base) else {
+            throw APIError.missingConfiguration
+        }
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.timeoutInterval = 30
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        if !settings.apiToken.isEmpty {
+            request.setValue("Bearer \(settings.apiToken)", forHTTPHeaderField: "Authorization")
+        }
+        request.httpBody = try JSONEncoder().encode(
+            CreateDiscogsReleaseJobRequest(discogsReleaseID: discogsReleaseID)
+        )
+        let (data, response) = try await URLSession.shared.data(for: request)
+        guard let http = response as? HTTPURLResponse else { throw APIError.badResponse }
+        guard (200..<300).contains(http.statusCode) else {
+            throw APIError.http(http.statusCode, String(data: data, encoding: .utf8) ?? "")
+        }
+        return try JSONDecoder().decode(CreateJobResponse.self, from: data)
+    }
+t Foundation
 import Combine
 import Security
 
@@ -107,6 +131,27 @@ struct MusicBrainzService {
 @MainActor
 struct SunnifyAPI {
     let settings: AppSettings
+
+    func searchDiscogs(barcode: String) async throws -> [DiscogsSearchRelease] {
+        guard var components = URLComponents(string: settings.serverBaseURL) else {
+            throw APIError.missingConfiguration
+        }
+        components.path = "/api/search-discogs"
+        components.queryItems = [URLQueryItem(name: "barcode", value: barcode)]
+        guard let url = components.url else { throw APIError.invalidURL }
+        var request = URLRequest(url: url)
+        request.timeoutInterval = 30
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        if !settings.apiToken.isEmpty {
+            request.setValue("Bearer \(settings.apiToken)", forHTTPHeaderField: "Authorization")
+        }
+        let (data, response) = try await URLSession.shared.data(for: request)
+        guard let http = response as? HTTPURLResponse else { throw APIError.badResponse }
+        guard (200..<300).contains(http.statusCode) else {
+            throw APIError.http(http.statusCode, String(data: data, encoding: .utf8) ?? "")
+        }
+        return try JSONDecoder().decode(DiscogsSearchResponse.self, from: data).results
+    }
 
     func enqueue(spotifyURL: URL) async throws -> CreateJobResponse {
         guard let base = URL(string: settings.serverBaseURL),
