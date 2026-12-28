@@ -62,7 +62,7 @@ struct MusicBrainzService {
             (data, response) = try await URLSession.shared.data(for: request)
             guard let http = response as? HTTPURLResponse else { throw APIError.badResponse }
             if (http.statusCode == 503 || http.statusCode == 429), attempt < 2 {
-                let retryAfter = http.value(forHTTPHeaderField: "Retry-After").flatMap(TimeInterval.init)
+                let retryAfter = http.value(forHTTPHeaderField: "Retry-After").flatMap { TimeInterval($0) }
                 let backoff = retryAfter ?? (attempt == 0 ? 2.0 : 4.0)
                 try await Task.sleep(for: .seconds(min(max(backoff, 1), 30)))
                 continue
