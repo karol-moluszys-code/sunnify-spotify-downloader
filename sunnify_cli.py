@@ -865,7 +865,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="sunnify",
         description=(
-            "Sunnify headless CLI: download Spotify playlists, albums, tracks, and MusicBrainz releases "
+            "Sunnify headless CLI: download Spotify playlists, albums, tracks, and MusicBrainz/Discogs releases "
             "as tagged local audio files. Same engine and settings as the desktop app."
         ),
         epilog=(
