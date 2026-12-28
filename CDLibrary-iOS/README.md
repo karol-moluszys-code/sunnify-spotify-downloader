@@ -1,13 +1,13 @@
 # CD Library — starter iOS + Share Extension (iOS 17+)
 
-Natywny starter SwiftUI do skanowania kodów EAN płyt CD, wyszukiwania wydań w MusicBrainz i przekazywania wybranego release MBID do backendu Sunnify.
+Natywny starter SwiftUI do skanowania kodów EAN płyt CD, wyszukiwania wydań w MusicBrainz i Discogs oraz przekazywania identyfikatora wybranego wydania do backendu Sunnify.
 
 ## Flow
 
 1. Zeskanuj kod EAN płyty albo wpisz go ręcznie.
-2. Aplikacja wyszukuje wydania w MusicBrainz.
+2. Aplikacja wyszukuje wydania w MusicBrainz oraz Discogs (Discogs przez backend).
 3. Wybierz właściwe wydanie i dodaj je do kolejki.
-4. Wyślij jedno lub kilka wydań do backendu przez `POST /api/download-release`.
+4. Backend kieruje wydanie do odpowiedniej komendy CLI MusicBrainz lub Discogs.
 5. Opcjonalnie można nadal dodać link Spotify przez Share Extension; ta ścieżka używa istniejącego `POST /api/download`.
 
 Nie używamy Spotify Web API ani Spotify Client ID/Secret. Dane wydań pochodzą z MusicBrainz, a pobieranie realizuje Sunnify CLI na serwerze.
@@ -56,3 +56,9 @@ Backend uruchamia `sunnify download-release`; używana instalacja CLI musi zawie
 - Kolejka po stronie iOS jest przechowywana w pamięci aplikacji.
 - Status zadań nie jest jeszcze odświeżany automatycznie w aplikacji.
 - Krótkie linki `spotify.link` nie są rozwijane przez Share Extension.
+
+## Discogs fallback
+
+Backend udostępnia `GET /api/search-discogs?barcode=<EAN>` oraz
+`POST /api/download-discogs-release` z polem `discogs_release_id`.
+Ustaw `DISCOGS_TOKEN` w środowisku backendu. Token nie trafia do aplikacji iOS.
