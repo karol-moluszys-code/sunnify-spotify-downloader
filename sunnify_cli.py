@@ -426,7 +426,7 @@ def cmd_download_release(args) -> int:
     emitter.event(
         "run_started",
         release_mbid=args.mbid,
-        type="musicbrainz_release",
+        type="discogs_release",
         folder=out_dir,
         format=scraper.audio_format,
         title_only=scraper.title_only,
@@ -442,7 +442,7 @@ def cmd_download_release(args) -> int:
         emitter.error(
             f"MusicBrainz release download failed: {exc}",
             code="run_failed",
-            hint="check the release MBID and run `sunnify doctor`",
+            hint="check the numeric Discogs release ID and DISCOGS_TOKEN configuration",
         )
         code = EXIT_FATAL
 
@@ -528,7 +528,7 @@ def cmd_download_discogs_release(args) -> int:
     emitter.event(
         "run_started",
         discogs_release_id=args.release_id,
-        type="musicbrainz_release",
+        type="discogs_release",
         folder=out_dir,
         format=scraper.audio_format,
         title_only=scraper.title_only,
