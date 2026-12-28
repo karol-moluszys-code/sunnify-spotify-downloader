@@ -186,6 +186,25 @@ struct SunnifyAPI {
         }
         return try JSONDecoder().decode(CreateJobResponse.self, from: data)
     }
+
+    func fetchState() async throws -> BackendStateResponse {
+        guard let base = URL(string: settings.serverBaseURL),
+              let url = URL(string: "/api/state", relativeTo: base) else {
+            throw APIError.missingConfiguration
+        }
+        var request = URLRequest(url: url)
+        request.timeoutInterval = 10
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        if !settings.apiToken.isEmpty {
+            request.setValue("Bearer \\(settings.apiToken)", forHTTPHeaderField: "Authorization")
+        }
+        let (data, response) = try await URLSession.shared.data(for: request)
+        guard let http = response as? HTTPURLResponse else { throw APIError.badResponse }
+        guard (200..<300).contains(http.statusCode) else {
+            throw APIError.http(http.statusCode, String(data: data, encoding: .utf8) ?? "")
+        }
+        return try JSONDecoder().decode(BackendStateResponse.self, from: data)
+    }
 }
 
 @MainActor
