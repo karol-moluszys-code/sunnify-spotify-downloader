@@ -66,3 +66,21 @@ struct CreateJobResponse: Decodable {
     let ok: Bool?
     let id: String
 }
+
+struct BackendStateResponse: Decodable {
+    let current: DownloadJobState?
+    let history: [DownloadJobState]
+    let queued: Int
+}
+
+struct DownloadJobState: Decodable, Identifiable {
+    let id: String
+    let kind: String?
+    let status: String
+    let message: String?
+    let landed: Int?
+    let skipped: Int?
+    let failed: Int?
+    let started: Double?
+    let finished: Double?
+}
