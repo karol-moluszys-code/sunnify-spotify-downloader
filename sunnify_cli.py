@@ -544,7 +544,7 @@ def cmd_download_discogs_release(args) -> int:
         emitter.error(
             f"Discogs release download failed: {exc}",
             code="run_failed",
-            hint="check the release MBID and run `sunnify doctor`",
+            hint="check the numeric Discogs release ID and DISCOGS_TOKEN configuration",
         )
         code = EXIT_FATAL
 
