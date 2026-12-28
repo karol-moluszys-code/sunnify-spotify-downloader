@@ -10,7 +10,7 @@ Natywny starter SwiftUI do skanowania kodów EAN płyt CD, wyszukiwania wydań w
 4. Backend kieruje wydanie do odpowiedniej komendy CLI MusicBrainz lub Discogs.
 5. Opcjonalnie można nadal dodać link Spotify przez Share Extension; ta ścieżka używa istniejącego `POST /api/download`.
 
-Nie używamy Spotify Web API ani Spotify Client ID/Secret. Dane wydań pochodzą z MusicBrainz, a pobieranie realizuje Sunnify CLI na serwerze.
+Nie używamy Spotify Web API ani Spotify Client ID/Secret. Dane wydań pochodzą z MusicBrainz lub Discogs, a pobieranie realizuje Sunnify CLI na serwerze.
 
 ## Konfiguracja w Xcode
 
