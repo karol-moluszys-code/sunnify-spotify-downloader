@@ -193,4 +193,31 @@ struct ContentView: View {
             }
         }
     }
+    
+    @ViewBuilder
+    private func jobStatusBadge(_ status: String?) -> some View {
+        switch status {
+        case "running":
+            Label("Pobieranie", systemImage: "arrow.down.circle")
+                .font(.caption).foregroundStyle(.blue)
+        case "done":
+            Label("Zakończono", systemImage: "checkmark.circle.fill")
+                .font(.caption).foregroundStyle(.green)
+        case "error":
+            Label("Błąd", systemImage: "exclamationmark.circle.fill")
+                .font(.caption).foregroundStyle(.red)
+        default:
+            Label("Oczekuje", systemImage: "clock")
+                .font(.caption).foregroundStyle(.secondary)
+        }
+    }
+
+    private func jobTitle(_ kind: String?) -> String {
+        switch kind {
+        case "discogs_release": return "Wydanie Discogs"
+        case "musicbrainz_release": return "Wydanie MusicBrainz"
+        case "spotify": return "Link Spotify"
+        default: return "Zadanie Sunnify"
+        }
+    }
 }
