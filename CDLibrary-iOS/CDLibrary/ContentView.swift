@@ -36,7 +36,13 @@ struct ContentView: View {
                     Section("Wybierz wydanie") {
                         ForEach(store.releases) { release in
                             VStack(alignment: .leading, spacing: 7) {
-                                Text(release.title).font(.headline)
+                                HStack {
+                                    Text(release.title).font(.headline)
+                                    Spacer()
+                                    Text(release.source == .discogs ? "Discogs" : "MusicBrainz")
+                                        .font(.caption2).padding(.horizontal, 7).padding(.vertical, 3)
+                                        .background(.secondary.opacity(0.12), in: Capsule())
+                                }
                                 Text(release.artist).font(.subheadline).foregroundStyle(.secondary)
                                 Text([release.date, release.country, release.format, release.label].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "))
                                     .font(.caption).foregroundStyle(.secondary)
