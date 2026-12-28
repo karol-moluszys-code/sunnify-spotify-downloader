@@ -110,8 +110,46 @@ struct ContentView: View {
                 }
 
                 if !store.submittedJobs.isEmpty {
-                    Section("Wysłane zadania") {
-                        ForEach(store.submittedJobs, id: \.self) { id in Text(id).font(.caption.monospaced()) }
+                    Section("Pobieranie") {
+                        ForEach(store.submittedJobs, id: \.self) { id in
+                            let job = store.downloadJobs[id]
+                            VStack(alignment: .leading, spacing: 6) {
+                                HStack {
+                                    Text(jobTitle(job?.kind))
+                                        .font(.subheadline.weight(.semibold))
+                                    Spacer()
+                                    jobStatusBadge(job?.status)
+                                }
+                                Text(job?.message ?? "Oczekiwanie na uruchomienie…")
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                                HStack(spacing: 12) {
+                                    Label("\(job?.landed ?? 0) pobranych", systemImage: "checkmark.circle")
+                                    if (job?.skipped ?? 0) > 0 {
+                                        Label("\(job?.skipped ?? 0) pominiętych", systemImage: "forward")
+                                    }
+                                    if (job?.failed ?? 0) > 0 {
+                                        Label("\(job?.failed ?? 0) błędów", systemImage: "exclamationmark.triangle")
+                                    }
+                                }
+                                .font(.caption2)
+                                .foregroundStyle(.secondary)
+                                if job?.status == "running" {
+                                    ProgressView()
+                                }
+                            }
+                            .padding(.vertical, 3)
+                        }
+                        if store.queuedJobsCount > 0 {
+                            Text("W kolejce backendu: \(store.queuedJobsCount)")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                        if let error = store.statusPollingError {
+                            Text("Nie można odświeżyć statusu: \(error)")
+                                .font(.caption)
+                                .foregroundStyle(.orange)
+                        }
                     }
                 }
                 if let status = store.statusMessage { Section { Text(status).foregroundStyle(.secondary) } }
