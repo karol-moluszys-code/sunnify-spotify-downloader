@@ -21,7 +21,7 @@ Zmienne środowiskowe:
 - `DISCOGS_TOKEN` — osobisty token Discogs wymagany do wyszukiwania i pobierania metadanych. Ustaw go w środowisku backendu; nie wpisuj go do repozytorium ani aplikacji iOS.
 - `PORT` — port HTTP, domyślnie `8080`.
 
-Wymagany jest Flask oraz instalacja Sunnify CLI z komendą `download-release`. Backend uruchamia worker w osobnym wątku.
+Wymagany jest Flask oraz instalacja Sunnify CLI z komendami `download-release` i `download-discogs-release`. Backend uruchamia worker w osobnym wątku.
 
 ## Ważne przed wdrożeniem
 
