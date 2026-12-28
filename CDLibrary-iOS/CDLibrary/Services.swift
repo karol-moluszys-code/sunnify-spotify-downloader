@@ -1,28 +1,4 @@
-impor
-    func enqueue(discogsReleaseID: String) async throws -> CreateJobResponse {
-        guard let base = URL(string: settings.serverBaseURL),
-              let url = URL(string: "/api/download-discogs-release", relativeTo: base) else {
-            throw APIError.missingConfiguration
-        }
-        var request = URLRequest(url: url)
-        request.httpMethod = "POST"
-        request.timeoutInterval = 30
-        request.setValue("application/json", forHTTPHeaderField: "Accept")
-        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        if !settings.apiToken.isEmpty {
-            request.setValue("Bearer \(settings.apiToken)", forHTTPHeaderField: "Authorization")
-        }
-        request.httpBody = try JSONEncoder().encode(
-            CreateDiscogsReleaseJobRequest(discogsReleaseID: discogsReleaseID)
-        )
-        let (data, response) = try await URLSession.shared.data(for: request)
-        guard let http = response as? HTTPURLResponse else { throw APIError.badResponse }
-        guard (200..<300).contains(http.statusCode) else {
-            throw APIError.http(http.statusCode, String(data: data, encoding: .utf8) ?? "")
-        }
-        return try JSONDecoder().decode(CreateJobResponse.self, from: data)
-    }
-t Foundation
+import Foundation
 import Combine
 import Security
 
@@ -52,17 +28,11 @@ actor MusicBrainzRequestGate {
     private var nextRequestAt = Date.distantPast
 
     func waitForSlot() async {
-        // Reserve the next slot before suspending. Actor methods are reentrant
-        // across await, so updating the timestamp after sleep could let
-        // concurrent callers reserve the same slot and send a burst.
         let now = Date()
         let reservedSlot = max(now, nextRequestAt)
         nextRequestAt = reservedSlot.addingTimeInterval(1)
-
         let delay = reservedSlot.timeIntervalSince(now)
-        if delay > 0 {
-            try? await Task.sleep(for: .seconds(delay))
-        }
+        if delay > 0 { try? await Task.sleep(for: .seconds(delay)) }
     }
 }
 
@@ -75,7 +45,6 @@ struct MusicBrainzService {
             URLQueryItem(name: "limit", value: "15")
         ]
         guard let url = components.url else { throw APIError.invalidURL }
-
         var request = URLRequest(url: url)
         request.setValue(
             "CDLibrary/1.2 (https://github.com/karol-moluszys-code/sunnify-spotify-downloader)",
@@ -83,8 +52,6 @@ struct MusicBrainzService {
         )
         request.timeoutInterval = 20
 
-        // MusicBrainz may temporarily return 503 during maintenance or overload.
-        // Retry a small number of times, honoring Retry-After when provided.
         var data = Data()
         var response: URLResponse?
         for attempt in 0..<3 {
@@ -108,7 +75,6 @@ struct MusicBrainzService {
         }
         guard let root = try JSONSerialization.jsonObject(with: data) as? [String: Any],
               let rows = root["releases"] as? [[String: Any]] else { throw APIError.badResponse }
-
         return rows.compactMap { row in
             guard let id = row["id"] as? String, let title = row["title"] as? String else { return nil }
             let credits = row["artist-credit"] as? [[String: Any]] ?? []
@@ -117,13 +83,13 @@ struct MusicBrainzService {
                 return (item["artist"] as? [String: Any])?["name"] as? String
             }
             let artist = artists.joined(separator: ", ")
-            return MusicBrainzRelease(id: id, title: title,
+            return MusicBrainzRelease(
+                id: id, title: title,
                 artist: artist.isEmpty ? "Nieznany wykonawca" : artist,
-                barcode: row["barcode"] as? String,
-                date: row["date"] as? String,
-                country: row["country"] as? String,
-                status: row["status"] as? String,
-                trackCount: row["track-count"] as? Int)
+                barcode: row["barcode"] as? String, date: row["date"] as? String,
+                country: row["country"] as? String, status: row["status"] as? String,
+                trackCount: row["track-count"] as? Int
+            )
         }
     }
 }
@@ -189,6 +155,30 @@ struct SunnifyAPI {
             request.setValue("Bearer \(settings.apiToken)", forHTTPHeaderField: "Authorization")
         }
         request.httpBody = try JSONEncoder().encode(CreateReleaseJobRequest(releaseMBID: releaseMBID))
+        let (data, response) = try await URLSession.shared.data(for: request)
+        guard let http = response as? HTTPURLResponse else { throw APIError.badResponse }
+        guard (200..<300).contains(http.statusCode) else {
+            throw APIError.http(http.statusCode, String(data: data, encoding: .utf8) ?? "")
+        }
+        return try JSONDecoder().decode(CreateJobResponse.self, from: data)
+    }
+
+    func enqueue(discogsReleaseID: String) async throws -> CreateJobResponse {
+        guard let base = URL(string: settings.serverBaseURL),
+              let url = URL(string: "/api/download-discogs-release", relativeTo: base) else {
+            throw APIError.missingConfiguration
+        }
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.timeoutInterval = 30
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        if !settings.apiToken.isEmpty {
+            request.setValue("Bearer \(settings.apiToken)", forHTTPHeaderField: "Authorization")
+        }
+        request.httpBody = try JSONEncoder().encode(
+            CreateDiscogsReleaseJobRequest(discogsReleaseID: discogsReleaseID)
+        )
         let (data, response) = try await URLSession.shared.data(for: request)
         guard let http = response as? HTTPURLResponse else { throw APIError.badResponse }
         guard (200..<300).contains(http.statusCode) else {
