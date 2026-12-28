@@ -51,7 +51,7 @@ so agents can run them too.
 | Command | What it does |
 | :--- | :--- |
 | `sunnify download <url>` | Download a Spotify playlist, album, or track |
-| `sunnify download-release <mbid>` | Download a MusicBrainz release by its release MBID |
+| `sunnify download-release <mbid>` | Download a MusicBrainz release by its release MBID |\n| `sunnify download-discogs-release <id>` | Download a Discogs release by its numeric release ID |
 | `sunnify info <url>` | Fetch metadata only (no downloads, no FFmpeg needed) |
 | `sunnify status [folder]` | Audio files present, manifest state, active download pid |
 | `sunnify config [--set k=v]` | Show or persist settings (the same `config.json` the GUI uses) |
@@ -127,6 +127,20 @@ sunnify download-release <release-mbid> [--out DIR] [--format mp3|m4a|opus|flac|
 - Spotify commands and their metadata provider are unchanged.
 - MusicBrainz requests identify Sunnify with a User-Agent and are rate-limited
   to no more than one request per second.
+
+### download-discogs-release
+
+```
+sunnify download-discogs-release <release-id> [--out DIR] [--format mp3|m4a|opus|flac|wav]
+                                      [--title-only] [--lyrics | --no-lyrics]
+                                      [--cookies FILE] [--json] [--quiet]
+```
+
+- The argument is the numeric Discogs **release ID**, not a MusicBrainz MBID.
+- Set `DISCOGS_TOKEN` in the environment before running the command. The token
+  is sent only to the Discogs API and is never written to the manifest.
+- Discogs release metadata and track order feed the same Sunnify audio matching,
+  tagging, and resume engine used by MusicBrainz releases.
 
 ### Exit codes
 
