@@ -8,17 +8,14 @@ struct SettingsView: View {
         NavigationStack {
             Form {
                 Section("Serwer Sunnify") {
-                    TextField("Adres Tailscale, np. http://host:port", text: $settings.serverBaseURL)
+                    TextField("Adres Tailscale, np. https://host:8444", text: $settings.serverBaseURL)
                         .textInputAutocapitalization(.never)
                         .keyboardType(.URL)
-                        .autocorrectionDisabled()
-                    SecureField("Token API", text: $settings.apiToken)
-                        .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                 }
 
                 Section {
-                    Text("Adres musi wskazywać na usługę Flask osiągalną przez Tailscale. Token jest przechowywany w iOS Keychain.")
+                    Text("Adres musi wskazywać na usługę CD Library osiągalną przez Tailscale.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
