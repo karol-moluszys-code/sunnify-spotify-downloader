@@ -28,10 +28,27 @@ final class ScanQueueStore: ObservableObject {
         errorMessage = nil
         statusMessage = nil
         defer { isLoading = false }
+        var found: [MusicBrainzRelease] = []
+        var failures: [String] = []
         do {
-            releases = try await musicBrainz.search(barcode: normalized)
-            if releases.isEmpty { errorMessage = "Nie znaleziono wydania dla kodu \(normalized)." }
-        } catch { errorMessage = error.localizedDescription }
+            found.append(contentsOf: try await musicBrainz.search(barcode: normalized))
+        } catch {
+            failures.append("MusicBrainz: \(error.localizedDescription)")
+        }
+        do {
+            let api = SunnifyAPI(settings: settings)
+            found.append(contentsOf: try await api.searchDiscogs(barcode: normalized).map(\.catalogRelease))
+        } catch {
+            failures.append("Discogs: \(error.localizedDescription)")
+        }
+        releases = found
+        if found.isEmpty {
+            errorMessage = failures.isEmpty
+                ? "Nie znaleziono wydania dla kodu \(normalized)."
+                : failures.joined(separator: "\n")
+        } else if !failures.isEmpty {
+            statusMessage = "Część katalogów jest niedostępna: " + failures.joined(separator: " · ")
+        }
     }
 
     func addReleaseToQueue(_ release: MusicBrainzRelease) {
@@ -54,7 +71,7 @@ final class ScanQueueStore: ObservableObject {
         var successfulIDs = Set<String>()
         for release in selectedReleases {
             do {
-                let job = try await api.enqueue(releaseMBID: release.id)
+                let job = try await (release.source == .discogs\n                    ? api.enqueue(discogsReleaseID: release.id)\n                    : api.enqueue(releaseMBID: release.id))
                 submittedJobs.append(job.id)
                 successfulIDs.insert(release.id)
             } catch {
