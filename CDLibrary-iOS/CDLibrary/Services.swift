@@ -200,7 +200,7 @@ final class AppSettings: ObservableObject {
 
     init() {
         KeychainStore.delete(key: "sunnify-api-token")
-        serverBaseURL = UserDefaults.standard.string(forKey: "serverBaseURL") ?? "http://YOUR-TAILSCALE-HOSTNAME:8080"
+        serverBaseURL = UserDefaults.standard.string(forKey: "serverBaseURL") ?? "https://YOUR-TAILSCALE-HOSTNAME:8444"
     }
 }
 
